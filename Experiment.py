@@ -128,7 +128,7 @@ def main():
     run_single_experiment(d_lecture, "Lecture Example — Top-down", method="top_down")
 
     # ---- 4. Scaling experiments (random symmetric instances) ----------
-    sizes = [6, 8, 10, 12, 15, 18, 20]
+    sizes = [6] #[6, 8, 10, 12, 15, 18, 20]
     results_bu = run_scaling_experiments(sizes, method="bottom_up", seed=42)
     print_summary_table(results_bu)
 
