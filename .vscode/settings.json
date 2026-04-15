@@ -1,0 +1,9 @@
+{
+  "python.defaultInterpreterPath": ".venv/Scripts/python.exe",
+  "code-runner.runInTerminal": true,
+  "code-runner.respectShebang": false,
+  "code-runner.executorMap": {
+    "python": "clear; & \".venv/Scripts/python.exe\" -u"
+},
+"python-envs.defaultEnvManager": "ms-python.python:system"
+}
