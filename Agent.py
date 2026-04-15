@@ -64,7 +64,7 @@ class TSPAgentDP:
         n = self.n
         dist = self.dist
         INF = float('inf')
-
+        
         # Handle trivial cases
         if n <= 1:
             self.optimal_cost = 0
