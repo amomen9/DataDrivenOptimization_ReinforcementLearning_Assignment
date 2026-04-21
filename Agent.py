@@ -76,23 +76,23 @@ class TSPAgentDP:
             self.optimal_tours = [[0, 1, 0]]
             return self.optimal_cost, self.optimal_tours
 
-        num_masks = 1 << n
+        num_masks = 2**n
         dp = [[INF] * n for _ in range(num_masks)]
 
         # Base cases: singleton subsets (Ref: slide 16)
         for l in range(1, n):
-            dp[1 << l][l] = dist[0][l]
+            dp[2**l][l] = dist[0][l]
 
         # Fill DP table for subsets of increasing size (Ref: slide 17 example)
         for size in range(2, n):
             for S in subsets_of_size(n, size):
                 for l in range(1, n):
-                    if not (S >> l) & 1:
+                    if not (S // 2**l) % 2:
                         continue
-                    S_no_l = S ^ (1 << l)
+                    S_no_l = S - 2**l
                     best = INF
                     for m in range(1, n):
-                        if not (S_no_l >> m) & 1:
+                        if not (S_no_l // 2**m) % 2:
                             continue
                         val = dp[S_no_l][m] + dist[m][l]
                         if val < best:
@@ -100,7 +100,7 @@ class TSPAgentDP:
                     dp[S][l] = best
 
         # Close the tour by returning to city 0 (Ref: slide 16 final step)
-        full = ((1 << n) - 1) & ~1  # bits 1..n-1 set
+        full = 2**n - 2  # cities 1..n-1 all included
         best_cost = INF
         for l in range(1, n):
             val = dp[full][l] + dist[l][0]
@@ -131,14 +131,14 @@ class TSPAgentDP:
         """Backtrack through the bottom-up DP table to recover optimal paths."""
         if remaining <= 0:
             return []
-        if S == (1 << l):
+        if S == 2**l:
             return [[l]]
 
-        S_no_l = S ^ (1 << l)
+        S_no_l = S - 2**l
         target = dp[S][l]
         paths = []
         for m in range(1, self.n):
-            if not (S_no_l >> m) & 1:
+            if not (S_no_l // 2**m) % 2:
                 continue
             if abs(dp[S_no_l][m] + self.dist[m][l] - target) < _EPS:
                 for sub in self._backtrack_bu(dp, S_no_l, m, remaining - len(paths)):
@@ -192,9 +192,9 @@ class TSPAgentDP:
             best = float('inf')
             best_js = []
             for j in range(1, n):
-                if not (S >> j) & 1:
+                if not (S // 2**j) % 2:
                     continue
-                val = dist[i][j] + dp(j, S ^ (1 << j))
+                val = dist[i][j] + dp(j, S - 2**j)
                 if val < best - _EPS:
                     best = val
                     best_js = [j]
@@ -205,7 +205,7 @@ class TSPAgentDP:
             choices[key] = best_js
             return best
 
-        full = ((1 << n) - 1) & ~1
+        full = 2**n - 2
         self.optimal_cost = dp(0, full)
 
         # Reconstruct all optimal tours (same recurrence structure as slides 20-21)
@@ -222,7 +222,7 @@ class TSPAgentDP:
             self.optimal_tours.append(path + [0])
             return
         for j in choices.get((i, S), []):
-            self._backtrack_td(choices, j, S ^ (1 << j), path + [j], max_tours)
+            self._backtrack_td(choices, j, S - 2**j, path + [j], max_tours)
 
     # ------------------------------------------------------------------
     # Reporting
@@ -267,21 +267,21 @@ class TSPAgentDP:
         if n <= 2:
             total = 0
         elif method == "bottom_up":
-            num_masks = 1 << n
+            num_masks = 2**n
             # Outer list: 56-byte header + 8 bytes per pointer
             outer_list = 56 + num_masks * 8
             # Each inner list: 56-byte header + n * 8-byte pointers
             inner_lists = num_masks * (56 + n * 8)
             # Unique float objects stored in valid (S, l) cells:
             #   sum_{k=1}^{n-1} k * C(n-1, k) = (n-1) * 2^{n-2}
-            num_floats = (n - 1) * (1 << (n - 2))
+            num_floats = (n - 1) * 2**(n - 2)
             float_objects = num_floats * 28  # CPython float is 28 bytes
             total = outer_list + inner_lists + float_objects
         elif method == "top_down":
             # Number of DP states:
             #   i=0: 2^{n-1} subsets; i=j (j>=1): 2^{n-2} subsets each
             #   total = 2^{n-1} + (n-1)*2^{n-2} = (n+1)*2^{n-2}
-            num_states = (n + 1) * (1 << (n - 2))
+            num_states = (n + 1) * 2**(n - 2)
             # memo dict – key: (int,int) tuple ~72 B, value: float 28 B,
             #              dict-entry overhead ~52 B
             memo_per = 72 + 28 + 52

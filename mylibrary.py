@@ -41,7 +41,7 @@ def subsets_of_size(n, size):
     for combo in itertools.combinations(range(1, n), size):
         mask = 0
         for c in combo:
-            mask |= (1 << c)
+            mask += 2**c
         yield mask
 
 

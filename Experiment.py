@@ -9,6 +9,7 @@ and method comparison note on slide 18.
 """
 
 import time
+import tracemalloc
 from Environment import TSPEnvironment
 from Agent import TSPAgentDP
 from mylibrary import format_tour
@@ -25,9 +26,13 @@ def run_single_experiment(dist_matrix, label, method="bottom_up", max_tours=100,
     print(f"{'=' * 65}")
     print(env)
 
+    est = TSPAgentDP.dp_memory_estimation(env.get_num_cities(), method=method)
+    tracemalloc.start()
     start = time.perf_counter()
     cost, tours = agent.solve(method=method, max_tours=max_tours)
     elapsed = time.perf_counter() - start
+    _, peak_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
 
     print(f"\nOptimal cost : {cost}")
     print(f"# optimal tours found: {len(tours)}")
@@ -36,6 +41,8 @@ def run_single_experiment(dist_matrix, label, method="bottom_up", max_tours=100,
     if len(tours) > max_display:
         print(f"  ... and {len(tours) - max_display} more")
     print(f"Computing time: {elapsed:.6f} s")
+    print(f"Peak RAM (measured): {peak_bytes / 1024**2:.2f} MB")
+    print(f"Peak RAM (estimated): {est['MB']:.2f} MB")
 
     # Quick validation
     for t in tours:
@@ -58,10 +65,14 @@ def run_scaling_experiments(sizes, method="bottom_up", seed=42, time_limit=300):
         print(f"  Random instance  n={n}  (seed={seed}, method={method})")
         print(f"{'=' * 65}")
 
+        est = TSPAgentDP.dp_memory_estimation(n, method=method)
+        tracemalloc.start()
         start = time.perf_counter()
         try:
             cost, tours = agent.solve(method=method, max_tours=50)
             elapsed = time.perf_counter() - start
+            _, peak_bytes = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
 
             print(f"Optimal cost : {cost}")
             print(f"# optimal tours: {len(tours)}")
@@ -70,17 +81,22 @@ def run_scaling_experiments(sizes, method="bottom_up", seed=42, time_limit=300):
             if len(tours) > 5:
                 print(f"  ... and {len(tours) - 5} more")
             print(f"Computing time: {elapsed:.6f} s")
-            results.append((n, cost, len(tours), elapsed, "OK"))
+            print(f"Peak RAM (measured): {peak_bytes / 1024**2:.2f} MB  |  estimated: {est['MB']:.2f} MB")
+            results.append((n, cost, len(tours), elapsed, peak_bytes, "OK"))
 
         except MemoryError:
             elapsed = time.perf_counter() - start
-            print(f"  MemoryError after {elapsed:.2f} s")
-            results.append((n, None, None, elapsed, "MemoryError"))
+            _, peak_bytes = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+            print(f"  MemoryError after {elapsed:.2f} s  (peak RAM: {peak_bytes / 1024**2:.2f} MB)")
+            results.append((n, None, None, elapsed, peak_bytes, "MemoryError"))
             break
         except KeyboardInterrupt:
             elapsed = time.perf_counter() - start
-            print(f"  Interrupted after {elapsed:.2f} s")
-            results.append((n, None, None, elapsed, "Interrupted"))
+            _, peak_bytes = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+            print(f"  Interrupted after {elapsed:.2f} s  (peak RAM: {peak_bytes / 1024**2:.2f} MB)")
+            results.append((n, None, None, elapsed, peak_bytes, "Interrupted"))
             break
 
     return results
@@ -91,12 +107,13 @@ def print_summary_table(results):
     print(f"\n{'=' * 65}")
     print("  Summary of Scaling Experiments")
     print(f"{'=' * 65}")
-    print(f"{'n':>5} | {'Opt. Cost':>10} | {'# Tours':>8} | {'Time (s)':>12} | {'Status'}")
-    print("-" * 65)
-    for n, cost, ntours, t, status in results:
+    print(f"{'n':>5} | {'Opt. Cost':>10} | {'# Tours':>8} | {'Time (s)':>12} | {'Peak RAM(MB)':>13} | {'Status'}")
+    print("-" * 80)
+    for n, cost, ntours, t, peak_bytes, status in results:
         c = str(cost) if cost is not None else "N/A"
         nt = str(ntours) if ntours is not None else "N/A"
-        print(f"{n:>5} | {c:>10} | {nt:>8} | {t:>12.6f} | {status}")
+        ram = f"{peak_bytes / 1024**2:.2f}" if peak_bytes is not None else "N/A"
+        print(f"{n:>5} | {c:>10} | {nt:>8} | {t:>12.6f} | {ram:>13} | {status}")
 
 
 def main():
@@ -128,12 +145,12 @@ def main():
     run_single_experiment(d_lecture, "Lecture Example — Top-down", method="top_down")
 
     # ---- 4. Scaling experiments (random symmetric instances) ----------
-    sizes = [6] #[6, 8, 10, 12, 15, 18, 20]
+    sizes = [6, 8, 10, 12, 15, 18, 20]
     results_bu = run_scaling_experiments(sizes, method="bottom_up", seed=42)
     print_summary_table(results_bu)
 
     # ---- 5. Top-down scaling (comparison idea, Ref: slide 18) ----------
-    sizes_td = [n for n, _, _, _, s in results_bu if s == "OK"]
+    sizes_td = [n for n, _, _, _, _, s in results_bu if s == "OK"]
     results_td = run_scaling_experiments(sizes_td, method="top_down", seed=42)
     print_summary_table(results_td)
 
