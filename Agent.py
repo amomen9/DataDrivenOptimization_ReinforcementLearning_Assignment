@@ -76,8 +76,8 @@ class TSPAgentDP:
             self.optimal_tours = [[0, 1, 0]]
             return self.optimal_cost, self.optimal_tours
 
-        num_masks = 2**n
-        dp = [[INF] * n for _ in range(num_masks)]
+        n_subset_count = 2**n
+        dp = [[INF] * n for _ in range(n_subset_count)]
 
         # Base cases: singleton subsets (Ref: slide 16)
         for l in range(1, n):
@@ -267,11 +267,11 @@ class TSPAgentDP:
         if n <= 2:
             total = 0
         elif method == "bottom_up":
-            num_masks = 2**n
+            n_subset_count = 2**n
             # Outer list: 56-byte header + 8 bytes per pointer
-            outer_list = 56 + num_masks * 8
+            outer_list = 56 + n_subset_count * 8
             # Each inner list: 56-byte header + n * 8-byte pointers
-            inner_lists = num_masks * (56 + n * 8)
+            inner_lists = n_subset_count * (56 + n * 8)
             # Unique float objects stored in valid (S, l) cells:
             #   sum_{k=1}^{n-1} k * C(n-1, k) = (n-1) * 2^{n-2}
             num_floats = (n - 1) * 2**(n - 2)
