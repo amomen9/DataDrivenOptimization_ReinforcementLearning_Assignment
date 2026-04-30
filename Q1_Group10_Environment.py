@@ -1,8 +1,8 @@
 """
-Environment.py - TSP problem instance (distance matrix and validation).
+Q1_Group10_Environment.py - TSP problem instance (distance matrix and validation).
 """
 
-from mylibrary import generate_random_distance_matrix, tour_cost
+from Q1_Group10_mylibrary import generate_random_distance_matrix, tour_cost
 
 
 class TSPEnvironment:

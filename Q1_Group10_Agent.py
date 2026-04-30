@@ -1,12 +1,12 @@
 """
-Agent.py - TSP solver using Dynamic Programming (Held-Karp algorithm).
+Q1_Group10_Agent.py - TSP solver using Dynamic Programming (Held-Karp algorithm).
 
 Implements both bottom-up (Section 5.3, Ref: slides 16-17) and
 top-down (Section 5.4, Ref: slides 19-21) approaches.
 Finds ALL optimal tours (up to a configurable limit).
 """
 
-from mylibrary import subsets_of_size, format_tour
+from Q1_Group10_mylibrary import subsets_of_size, format_tour
 
 _EPS = 1e-9  # tolerance for floating-point cost comparison
 
@@ -63,8 +63,8 @@ class TSPAgentDP:
         """
         n = self.n
         dist = self.dist
-        INF = float('inf')
-        
+        INF = float("inf")
+
         # Handle trivial cases
         if n <= 1:
             self.optimal_cost = 0
@@ -189,7 +189,7 @@ class TSPAgentDP:
             if key in memo:
                 return memo[key]
 
-            best = float('inf')
+            best = float("inf")
             best_js = []
             for j in range(1, n):
                 if not (S // 2**j) % 2:
@@ -262,7 +262,7 @@ class TSPAgentDP:
         Returns
         -------
         dict
-            ``{'bytes': int, 'MB': float, 'GB': float}``
+            ``{"bytes": int, "MB": float, "GB": float}``
         """
         if n <= 2:
             total = 0
@@ -294,10 +294,11 @@ class TSPAgentDP:
 
         return {
             "bytes": total,
-            "MB": round(total / (1024 ** 2), 2),
-            "GB": round(total / (1024 ** 3), 4),
+            "MB": round(total / (1024**2), 2),
+            "GB": round(total / (1024**3), 4),
         }
+
 
 if __name__ == "__main__":
     print("This module defines the TSPAgentDP class for solving TSP using DP.")
-    print("Run Experiment.py to execute scaling experiments and see results.")
+    print("Run Q1_Group10_Experiment.py to execute scaling experiments and see results.")
